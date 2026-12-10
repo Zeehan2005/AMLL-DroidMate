@@ -10,8 +10,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -40,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -105,8 +109,14 @@ private fun ApiTestPage(onBack: () -> Unit) {
 
     var sel by remember { mutableIntStateOf(0) }
     val op = operations[sel]
-    var input by remember { mutableStateOf("") }
-    var extra by remember { mutableStateOf("") }
+    val inputState = rememberTextFieldState()
+    val extraState = rememberTextFieldState()
+    val inputText = inputState.text.toString()
+    val extraText = extraState.text.toString()
+    val opLabelState = rememberTextFieldState(op.label)
+    LaunchedEffect(op.label) {
+        opLabelState.setTextAndPlaceCursorAtEnd(op.label)
+    }
     var result by remember { mutableStateOf<ApiTestResult?>(null) }
     var loading by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
@@ -115,10 +125,10 @@ private fun ApiTestPage(onBack: () -> Unit) {
     val scroll = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(barState)
 
     fun exec() {
-        if (input.isBlank()) return
+        if (inputText.isBlank()) return
         loading = true; result = null
         scope.launch {
-            result = op.call(ApiTestClient(ServiceLocator.provideHttpClient(context)), input.trim(), extra.trim())
+            result = op.call(ApiTestClient(ServiceLocator.provideHttpClient(context)), inputText.trim(), extraText.trim())
             loading = false
         }
     }
@@ -147,12 +157,13 @@ private fun ApiTestPage(onBack: () -> Unit) {
             Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)) {
                 ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = !expanded },
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    OutlinedTextField(value = op.label, onValueChange = {}, readOnly = true,
+                    OutlinedTextField(state = opLabelState, readOnly = true,
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
-                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true).fillMaxWidth(), singleLine = true)
+                        modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable, true).fillMaxWidth(),
+                        lineLimits = TextFieldLineLimits.SingleLine)
                     ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                         operations.forEachIndexed { i, o ->
-                            DropdownMenuItem(text = { Text(o.label) }, onClick = { sel = i; extra = ""; result = null; expanded = false },
+                            DropdownMenuItem(text = { Text(o.label) }, onClick = { sel = i; extraState.setTextAndPlaceCursorAtEnd(""); result = null; expanded = false },
                                 contentPadding = ExposedDropdownMenuDefaults.ItemContentPadding)
                         }
                     }
@@ -175,21 +186,22 @@ private fun ApiTestPage(onBack: () -> Unit) {
                 Column(modifier = Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(op.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.6f))
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-                        OutlinedTextField(value = input, onValueChange = { input = it }, modifier = Modifier.weight(1f),
-                            placeholder = { Text("输入参数") }, singleLine = true,
+                        OutlinedTextField(state = inputState, modifier = Modifier.weight(1f),
+                            placeholder = { Text("输入参数") },
+                            lineLimits = TextFieldLineLimits.SingleLine,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-                            keyboardActions = KeyboardActions(onGo = { if (!loading) exec() }),
-                            trailingIcon = { if (input.isNotEmpty()) IconButton(onClick = { input = ""; result = null }) { Icon(Icons.Default.Clear, "清空") } })
-                        Button(onClick = { exec() }, enabled = !loading && input.isNotBlank()) {
+                            onKeyboardAction = KeyboardActionHandler { if (!loading) exec() },
+                            trailingIcon = { if (inputText.isNotEmpty()) IconButton(onClick = { inputState.setTextAndPlaceCursorAtEnd(""); result = null }) { Icon(Icons.Default.Clear, "清空") } })
+                        Button(onClick = { exec() }, enabled = !loading && inputText.isNotBlank()) {
                             if (loading) Text("请求中...")
                             else { Icon(Icons.Default.PlayArrow, null, Modifier.padding(end = 4.dp)); Text("执行") }
                         }
                     }
                     if (op.extraLabel.isNotBlank()) {
-                        OutlinedTextField(value = extra, onValueChange = { extra = it }, modifier = Modifier.fillMaxWidth(),
-                            label = { Text(op.extraLabel) }, singleLine = true,
+                        OutlinedTextField(state = extraState, modifier = Modifier.fillMaxWidth(),
+                            label = { Text(op.extraLabel) }, lineLimits = TextFieldLineLimits.SingleLine,
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
-                            keyboardActions = KeyboardActions(onGo = { if (!loading) exec() }))
+                            onKeyboardAction = KeyboardActionHandler { if (!loading) exec() })
                     }
                 }
             }

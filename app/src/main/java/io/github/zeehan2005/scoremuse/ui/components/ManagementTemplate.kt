@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChecklistRtl
@@ -91,7 +93,7 @@ class ManagementConfig<T> @PublishedApi internal constructor(
         isAllSelected: Boolean,
         onToggleSelectAll: () -> Unit,
         onDeleteSelected: () -> Unit,
-    ) -> Unit?,
+    ) -> Unit,
     val fabData: FabData?,
     val onClearAll: (() -> Unit)?,
     val onDeleteSelected: ((Set<String>) -> Unit)?,
@@ -266,12 +268,13 @@ fun <T> ManagementPage(
     modifier: Modifier = Modifier,
 ) {
     // ===== 内部状态 =====
-    var query by remember { mutableStateOf("") }
+    val queryState = rememberTextFieldState()
     var showClearDialog by remember { mutableStateOf(false) }
     var isSelectionMode by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
 
     // ===== 过滤 =====
+    val query = queryState.text.toString()
     val displayEntries = remember(entries, query) {
         if (query.isBlank()) entries
         else entries.filter { config.searchPredicate(it, query.trim().lowercase()) }
@@ -379,15 +382,14 @@ fun <T> ManagementPage(
 
             // 搜索栏
             OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
+                state = queryState,
                 placeholder = { Text(config.searchPlaceholder) },
                 leadingIcon = {
                     Icon(Icons.Default.Search, contentDescription = "搜索")
                 },
                 modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                 shape = CircleShape,
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
             )
 
             // 计数

@@ -4,6 +4,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
@@ -63,11 +65,11 @@ private fun LyricOffsetManagementPage(onBack: () -> Unit) {
 
     // — 表单状态（供添加/编辑对话框用）
     var editTarget: AppSettings.LyricTimingOffset? by remember { mutableStateOf(null) }
-    var title by remember { mutableStateOf("") }
-    var artist by remember { mutableStateOf("") }
-    var device by remember { mutableStateOf("") }
-    var source by remember { mutableStateOf("") }
-    var offsetMsText by remember { mutableStateOf("0") }
+    val titleState = rememberTextFieldState()
+    val artistState = rememberTextFieldState()
+    val deviceState = rememberTextFieldState()
+    val sourceState = rememberTextFieldState()
+    val offsetMsState = rememberTextFieldState("0")
     var errorMessage by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(Unit) {
@@ -77,17 +79,21 @@ private fun LyricOffsetManagementPage(onBack: () -> Unit) {
 
     fun openDialog(entry: AppSettings.LyricTimingOffset? = null) {
         editTarget = entry
-        title = entry?.title?.takeIf { it != "*" } ?: ""
-        artist = entry?.artist?.takeIf { it != "*" } ?: ""
-        device = entry?.device?.takeIf { it != "*" } ?: ""
-        source = entry?.source?.takeIf { it != "*" } ?: ""
-        offsetMsText = entry?.offsetMs?.toString() ?: "0"
+        titleState.setTextAndPlaceCursorAtEnd(entry?.title?.takeIf { it != "*" } ?: "")
+        artistState.setTextAndPlaceCursorAtEnd(entry?.artist?.takeIf { it != "*" } ?: "")
+        deviceState.setTextAndPlaceCursorAtEnd(entry?.device?.takeIf { it != "*" } ?: "")
+        sourceState.setTextAndPlaceCursorAtEnd(entry?.source?.takeIf { it != "*" } ?: "")
+        offsetMsState.setTextAndPlaceCursorAtEnd(entry?.offsetMs?.toString() ?: "0")
         errorMessage = null
         showDialog = true
     }
 
     fun saveEntry() {
-        val ms = offsetMsText.toLongOrNull()
+        val title = titleState.text.toString()
+        val artist = artistState.text.toString()
+        val device = deviceState.text.toString()
+        val source = sourceState.text.toString()
+        val ms = offsetMsState.text.toString().toLongOrNull()
         if (ms == null) {
             errorMessage = "请输入有效的毫秒值"
             return
@@ -198,32 +204,27 @@ private fun LyricOffsetManagementPage(onBack: () -> Unit) {
                         color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
                     )
                     OutlinedTextField(
-                        value = title,
-                        onValueChange = { title = it },
+                        state = titleState,
                         label = { Text("歌曲名称") },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
-                        value = artist,
-                        onValueChange = { artist = it },
+                        state = artistState,
                         label = { Text("歌手") },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
-                        value = device,
-                        onValueChange = { device = it },
+                        state = deviceState,
                         label = { Text("输出设备") },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
-                        value = source,
-                        onValueChange = { source = it },
+                        state = sourceState,
                         label = { Text("来源包名 (如: com.netease.cloudmusic、com.tencent.qqmusic)") },
                         modifier = Modifier.fillMaxWidth(),
                     )
                     OutlinedTextField(
-                        value = offsetMsText,
-                        onValueChange = { offsetMsText = it },
+                        state = offsetMsState,
                         label = { Text("偏移 (毫秒)") },
                         modifier = Modifier.fillMaxWidth(),
                     )

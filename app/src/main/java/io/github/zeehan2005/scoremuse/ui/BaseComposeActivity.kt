@@ -3,7 +3,6 @@ package io.github.zeehan2005.scoremuse.ui
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,7 +36,7 @@ abstract class BaseComposeActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
 
         // 启用边缘到边缘显示（现代 Android 的全面屏设计）
-        enableEdgeToEdge()
+        WindowCompat.enableEdgeToEdge(window)
 
         // 设置系统栏（状态栏、导航栏）不遮挡内容
         // false 表示系统栏会悬浮在应用内容之上，而不是挤压布局空间

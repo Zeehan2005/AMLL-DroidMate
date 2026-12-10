@@ -5,6 +5,9 @@ import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -97,7 +100,7 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
     }
 
     // 字体设置状态
-    var amllFontFamily by remember { mutableStateOf(AMLLSettings.getAmllFontFamily(context)) }
+    val amllFontFamilyState = rememberTextFieldState(AMLLSettings.getAmllFontFamily(context))
     // 字重与字号状态
     var fontWeight by remember { mutableIntStateOf(AMLLSettings.getAmllFontWeight(context) ?: AMLLSettings.DEFAULT_AMLL_FONT_WEIGHT) }
     var useDefaultFontSize by remember { mutableStateOf(AMLLSettings.getAmllLyricFontSize(context) == null) }
@@ -370,12 +373,10 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
             )
 
             OutlinedTextField(
-                value = amllFontFamily,
-                onValueChange = { amllFontFamily = it },
+                state = amllFontFamilyState,
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("font-family") },
-                singleLine = false,
-                maxLines = 3
+                lineLimits = TextFieldLineLimits.MultiLine(1, 3),
             )
 
             Row(
@@ -384,7 +385,7 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
             ) {
                 Button(
                     onClick = {
-                        AMLLSettings.setAmllFontFamily(context, amllFontFamily)
+                        AMLLSettings.setAmllFontFamily(context, amllFontFamilyState.text.toString())
                         fontStatusMessage = "font-family 设置已保存"
                     },
                     modifier = Modifier.weight(1f)
@@ -408,7 +409,7 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
                 OutlinedButton(
                     onClick = {
                         AMLLSettings.resetAmllFontSettings(context)
-                        amllFontFamily = AMLLSettings.getDefaultAmllFontFamily()
+                        amllFontFamilyState.setTextAndPlaceCursorAtEnd(AMLLSettings.getDefaultAmllFontFamily())
                         enabledFontIds = emptySet()
                         importedFonts = emptyList()
                         fontWeight = AMLLSettings.DEFAULT_AMLL_FONT_WEIGHT

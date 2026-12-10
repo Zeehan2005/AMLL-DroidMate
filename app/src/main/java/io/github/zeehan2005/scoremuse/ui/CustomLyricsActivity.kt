@@ -14,6 +14,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
@@ -136,7 +139,7 @@ private fun CustomLyricsPage(
     val appliedLyricsText by vm.appliedLyricsText.collectAsState()
     val appliedLyricsSource by vm.appliedLyricsSource.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
-    var manualText by remember { mutableStateOf("") }
+    val manualTextState = rememberTextFieldState()
     val coroutineScope = rememberCoroutineScope()
 
     /** File picker launcher for importing lyrics from file */
@@ -151,7 +154,7 @@ private fun CustomLyricsPage(
                     if (inputStream != null) {
                         val fileContent = inputStream.bufferedReader().use { it.readText() }
                         withContext(Dispatchers.Main) {
-                            manualText = fileContent
+                            manualTextState.setTextAndPlaceCursorAtEnd(fileContent)
                             // 自动应用导入的歌词
                             vm.applyManualInput(fileContent, title, artist)
                         }
@@ -319,15 +322,13 @@ private fun CustomLyricsPage(
 
 
             OutlinedTextField(
-                value = manualText,
-                onValueChange = { manualText = it },
+                state = manualTextState,
                 placeholder = { Text("长按以粘贴") },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 shape = CircleShape,
-                minLines = 1,  // 减少行数以进一步降低高度
-                maxLines = 5
+                lineLimits = TextFieldLineLimits.MultiLine(1, 5),
             )
 
             Row(
@@ -335,8 +336,8 @@ private fun CustomLyricsPage(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Button(
-                    onClick = { vm.applyManualInput(manualText, title, artist) },
-                    enabled = manualText.isNotBlank() && !isApplying,
+                    onClick = { vm.applyManualInput(manualTextState.text.toString(), title, artist) },
+                    enabled = manualTextState.text.isNotBlank() && !isApplying,
                     modifier = Modifier.weight(1f)
                 ) {
                     Text(if (isApplying) "处理中..." else "应用")

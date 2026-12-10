@@ -14,6 +14,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
@@ -110,9 +114,9 @@ private fun LyricOffsetSettingsPage(onBack: () -> Unit) {
         }
     }
 
-    var songOffsetText by remember { mutableStateOf("0") }
+    val songOffsetState = rememberTextFieldState("0")
     var songOffsetError by remember { mutableStateOf<String?>(null) }
-    var deviceOffsetText by remember { mutableStateOf("0") }
+    val deviceOffsetState = rememberTextFieldState("0")
     var deviceOffsetError by remember { mutableStateOf<String?>(null) }
 
     DisposableEffect(Unit) {
@@ -124,20 +128,22 @@ private fun LyricOffsetSettingsPage(onBack: () -> Unit) {
     // Note: MediaInfoService frequently emits updates (position/timestamp), so only react to title/artist changes
     LaunchedEffect(nowPlaying?.title, nowPlaying?.artist, currentDeviceName) {
         val currentSource = nowPlaying?.packageName ?: "*"
-        songOffsetText = AppSettings.getLyricTimingOffset(
-            context,
-            nowPlaying?.title,
-            nowPlaying?.artist,
-            "*",
-            currentSource
+        songOffsetState.setTextAndPlaceCursorAtEnd(
+            AppSettings.getLyricTimingOffset(
+                context,
+                nowPlaying?.title,
+                nowPlaying?.artist,
+                "*",
+                currentSource
+            )?.toString() ?: "0"
         )
-            ?.toString() ?: "0"
-        deviceOffsetText = AppSettings.getLyricTimingOffset(context, "*", "*", currentDeviceName)
-            ?.toString() ?: "0"
+        deviceOffsetState.setTextAndPlaceCursorAtEnd(
+            AppSettings.getLyricTimingOffset(context, "*", "*", currentDeviceName)?.toString() ?: "0"
+        )
     }
 
     fun saveSongOffset() {
-        val ms = songOffsetText.toLongOrNull()
+        val ms = songOffsetState.text.toString().toLongOrNull()
         if (ms == null) {
             songOffsetError = "请输入有效的毫秒值"
             return
@@ -150,7 +156,7 @@ private fun LyricOffsetSettingsPage(onBack: () -> Unit) {
     }
 
     fun saveDeviceOffset() {
-        val ms = deviceOffsetText.toLongOrNull()
+        val ms = deviceOffsetState.text.toString().toLongOrNull()
         if (ms == null) {
             deviceOffsetError = "请输入有效的毫秒值"
             return
@@ -242,15 +248,14 @@ private fun LyricOffsetSettingsPage(onBack: () -> Unit) {
                         )
 
                         CapsuleOffsetControl(
-                            offsetValue = songOffsetText,
-                            onOffsetChange = { songOffsetText = it },
+                            state = songOffsetState,
                             onDecrease = {
-                                val value = (songOffsetText.toLongOrNull() ?: 0L) - 100L
-                                songOffsetText = value.toString()
+                                val value = (songOffsetState.text.toString().toLongOrNull() ?: 0L) - 100L
+                                songOffsetState.setTextAndPlaceCursorAtEnd(value.toString())
                             },
                             onIncrease = {
-                                val value = (songOffsetText.toLongOrNull() ?: 0L) + 100L
-                                songOffsetText = value.toString()
+                                val value = (songOffsetState.text.toString().toLongOrNull() ?: 0L) + 100L
+                                songOffsetState.setTextAndPlaceCursorAtEnd(value.toString())
                             },
                             onSave = { saveSongOffset() }
                         )
@@ -279,15 +284,14 @@ private fun LyricOffsetSettingsPage(onBack: () -> Unit) {
                         )
 
                         CapsuleOffsetControl(
-                            offsetValue = deviceOffsetText,
-                            onOffsetChange = { deviceOffsetText = it },
+                            state = deviceOffsetState,
                             onDecrease = {
-                                val value = (deviceOffsetText.toLongOrNull() ?: 0L) - 100L
-                                deviceOffsetText = value.toString()
+                                val value = (deviceOffsetState.text.toString().toLongOrNull() ?: 0L) - 100L
+                                deviceOffsetState.setTextAndPlaceCursorAtEnd(value.toString())
                             },
                             onIncrease = {
-                                val value = (deviceOffsetText.toLongOrNull() ?: 0L) + 100L
-                                deviceOffsetText = value.toString()
+                                val value = (deviceOffsetState.text.toString().toLongOrNull() ?: 0L) + 100L
+                                deviceOffsetState.setTextAndPlaceCursorAtEnd(value.toString())
                             },
                             onSave = { saveDeviceOffset() }
                         )
@@ -308,8 +312,7 @@ private fun LyricOffsetSettingsPage(onBack: () -> Unit) {
 
 @Composable
 private fun CapsuleOffsetControl(
-    offsetValue: String,
-    onOffsetChange: (String) -> Unit,
+    state: TextFieldState,
     onDecrease: () -> Unit,
     onIncrease: () -> Unit,
     onSave: () -> Unit
@@ -346,10 +349,9 @@ private fun CapsuleOffsetControl(
 
             // Center input field
             OutlinedTextField(
-                value = offsetValue,
-                onValueChange = onOffsetChange,
+                state = state,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier
                     .weight(2f)
                     .padding(horizontal = 4.dp),

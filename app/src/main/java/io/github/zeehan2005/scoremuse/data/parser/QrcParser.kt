@@ -57,7 +57,6 @@ object QrcParser {
         }
 
         val finalLines = mutableListOf<LyricLine>()
-        mutableMapOf<String, MutableList<String>>()
 
         // 逐行解析
         for (raw in rawContent.lines()) {
