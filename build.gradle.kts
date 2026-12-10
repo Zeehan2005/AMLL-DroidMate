@@ -27,13 +27,13 @@ buildscript {
     }
     dependencies {
         // Android Application 插件：用于编译 Android 应用
-        classpath("com.android.tools.build:gradle:9.5.1")
+        classpath("com.android.tools.build:gradle:9.5.3")
 
         // Kotlin 序列化插件：支持 Kotlin 数据类的 JSON/XML 序列化
-        classpath("org.jetbrains.kotlin.plugin.serialization:org.jetbrains.kotlin.plugin.serialization.gradle.plugin:latest.release")
+        classpath("org.jetbrains.kotlin.plugin.serialization:org.jetbrains.kotlin.plugin.serialization.gradle.plugin:2.5.0")
 
         // Jetpack Compose 插件：支持使用 Kotlin 编写声明式 UI
-        classpath("org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin:latest.release")
+        classpath("org.jetbrains.kotlin.plugin.compose:org.jetbrains.kotlin.plugin.compose.gradle.plugin:2.5.0")
     }
 }
 repositories {

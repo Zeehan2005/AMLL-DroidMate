@@ -286,117 +286,117 @@ dependencies {
     // 注意：所有 androidx.compose.* 依赖都不要写显式版本号，统一由 BOM 决定，
     // 否则 latest.release 可能解析到预览/alpha（如 ui 1.13.0-alpha03 要求 compileSdk 37.1）。
     // 这里把 BOM 固定到当前最新稳定版，保证可复现构建。
-    implementation(platform("androidx.compose:compose-bom:latest.release"))
-    implementation("androidx.compose.material3:material3:latest.release")
+    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    implementation("androidx.compose.material3:material3:1.6.0-alpha02")
 
     // ==================== AndroidX 核心库 ====================
     // Kotlin 扩展函数，提供更简洁的 API
-    implementation("androidx.core:core-ktx:latest.release")
+    implementation("androidx.core:core-ktx:1.20.0-rc01")
     
     // 启动屏支持（Android 12+ 原生启动屏 API）
     // 1.2.0 是最新稳定版（1.1.0 从未发布正式版）
-    implementation("androidx.core:core-splashscreen:latest.release")
+    implementation("androidx.core:core-splashscreen:1.2.0")
     
     // Lifecycle 运行时和 ViewModel（支持 Compose）
-    implementation("androidx.lifecycle:lifecycle-runtime-ktx:latest.release")
-    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:latest.release")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.12.0-alpha07")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.12.0-alpha07")
     
     // Activity Compose 集成（使 Activity 支持 Compose）
-    implementation("androidx.activity:activity-compose:latest.release")
+    implementation("androidx.activity:activity-compose:1.14.0-alpha03")
     
     // 媒体播放支持（用于获取音乐播放信息）
-    implementation("androidx.media:media:latest.release")
+    implementation("androidx.media:media:1.8.0")
     
     // 调色板提取（从专辑封面提取颜色）
 
     // ==================== Media3 UI 组件 ====================
     // 提供 DefaultTimeBar 和其他播放器控制组件
-    implementation("androidx.media3:media3-ui:latest.release")
+    implementation("androidx.media3:media3-ui:1.12.0-rc01")
     
     // WebView 支持（用于 AMLL 歌词渲染）
-    implementation("androidx.webkit:webkit:latest.release")
+    implementation("androidx.webkit:webkit:1.19.0-alpha03")
     // Jetpack WindowManager：Activity Embedding / 大屏分屏支持
-    implementation("androidx.window:window:latest.release")
+    implementation("androidx.window:window:1.6.0-alpha05")
     // ==================== Jetpack Compose UI ====================
     // Compose UI 核心功能（版本由上方 Compose BOM 统一管理，勿写 :latest.release）
-    implementation("androidx.compose.ui:ui:latest.release")
+    implementation("androidx.compose.ui:ui:1.14.0-alpha02")
     // UI 图形绘制（Canvas、路径等）
-    implementation("androidx.compose.ui:ui-graphics:latest.release")
+    implementation("androidx.compose.ui:ui-graphics:1.14.0-alpha02")
     // UI 工具预览（@Preview 注解支持）
-    implementation("androidx.compose.ui:ui-tooling-preview:latest.release")
+    implementation("androidx.compose.ui:ui-tooling-preview:1.14.0-alpha02")
     // Material3 自适应布局（WindowSizeClass 等自适应基元）
-    implementation("androidx.compose.material3.adaptive:adaptive:latest.release")
+    implementation("androidx.compose.material3.adaptive:adaptive:1.4.0-alpha03")
     // Google Material 设计组件（非 Compose 版本）
-    implementation("com.google.android.material:material:latest.release")
+    implementation("com.google.android.material:material:1.14.0")
     // Material 图标扩展库（更多图标选择）
-    implementation("androidx.compose.material:material-icons-extended:latest.release")
-    implementation("androidx.palette:palette:latest.release")
+    implementation("androidx.compose.material:material-icons-extended:1.7.8")
+    implementation("androidx.palette:palette:1.1.0")
     
     // ==================== 图片加载 ====================
     // Coil: Kotlin 编写的图片加载库，支持 Compose
-    implementation("io.coil-kt:coil-compose:latest.release")
+    implementation("io.coil-kt:coil-compose:2.7.0")
 
     // ==================== Ktor 网络客户端（3.x 版本） ====================
     // Ktor 核心库（HTTP 客户端）
     //noinspection NewerVersionAvailable
-    implementation("io.ktor:ktor-client-core:latest.release")
+    implementation("io.ktor:ktor-client-core:3.6.2")
     // OkHttp 引擎（Android 平台实现）
     //noinspection NewerVersionAvailable
-    implementation("io.ktor:ktor-client-okhttp:latest.release")
+    implementation("io.ktor:ktor-client-okhttp:3.6.2")
     // 内容协商（JSON/XML 序列化）
     //noinspection NewerVersionAvailable
-    implementation("io.ktor:ktor-client-content-negotiation:latest.release")
+    implementation("io.ktor:ktor-client-content-negotiation:3.6.2")
     // 序列化支持
     //noinspection NewerVersionAvailable
-    implementation("io.ktor:ktor-client-serialization:latest.release")
+    implementation("io.ktor:ktor-client-serialization:3.6.2")
     // Kotlinx JSON 序列化器
     //noinspection NewerVersionAvailable
-    implementation("io.ktor:ktor-serialization-kotlinx-json:latest.release")
+    implementation("io.ktor:ktor-serialization-kotlinx-json:3.6.2")
 
     // ==================== JSON 序列化 ====================
     // Kotlinx Serialization: Kotlin 原生的 JSON 序列化库
-    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:latest.release")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
 
 
     // ==================== 协程（异步编程） ====================
     // Android 平台协程（包含主线程调度器）
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:latest.release")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
     // 协程核心库
-    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:latest.release")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0")
 
     // ==================== 日志框架 ====================
     // Timber: JakeWharton 开发的轻量级日志库
-    implementation("com.jakewharton.timber:timber:latest.release")
+    implementation("com.jakewharton.timber:timber:5.0.1")
     // SLF4J Android: 将 SLF4J 日志转发到 Logcat，解决库依赖问题
-    implementation("org.slf4j:slf4j-android:latest.release")
+    implementation("org.slf4j:slf4j-android:1.7.36")
 
     // ==================== 数据库（Room ORM） ====================
     // Room 运行时库（SQLite 对象映射）
-    implementation("androidx.room:room-runtime:latest.release")
+    implementation("androidx.room:room-runtime:2.8.5")
     // Room Kotlin 扩展（Flow、协程支持）
-    implementation("androidx.room:room-ktx:latest.release")
+    implementation("androidx.room:room-ktx:2.8.5")
 
     // ==================== 测试库 ====================
     // JUnit4: Java/Kotlin 单元测试框架
-    testImplementation("junit:junit:latest.release")
+    testImplementation("junit:junit:4.13.2")
     
     // 协程测试支持（TestDispatcher 等）
-    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:latest.release")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
 
     // Ktor Mock 引擎（单元测试用）
-    testImplementation("io.ktor:ktor-client-mock:latest.release")
-    testImplementation("io.ktor:ktor-client-mock-jvm:latest.release")
+    testImplementation("io.ktor:ktor-client-mock:3.6.2")
+    testImplementation("io.ktor:ktor-client-mock-jvm:3.6.2")
     
     // Android 仪器化测试（在模拟器/真机上运行）
-    androidTestImplementation("androidx.test.ext:junit:latest.release")
-    androidTestImplementation("androidx.test.espresso:espresso-core:latest.release")
+    androidTestImplementation("androidx.test.ext:junit:1.4.0-alpha04")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.8.0-alpha04")
     
     // Compose UI 测试框架
-    androidTestImplementation("androidx.compose.ui:ui-test-junit4:latest.release")
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4:1.14.0-alpha02")
     
     // 调试工具（Compose 预览和测试辅助）
-    debugImplementation("androidx.compose.ui:ui-tooling:latest.release")
-    debugImplementation("androidx.compose.ui:ui-test-manifest:latest.release")
+    debugImplementation("androidx.compose.ui:ui-tooling:1.14.0-alpha02")
+    debugImplementation("androidx.compose.ui:ui-test-manifest:1.14.0-alpha02")
 }
 repositories {
     google()
