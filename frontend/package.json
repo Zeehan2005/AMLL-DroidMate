@@ -14,21 +14,21 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
-    "@applemusic-like-lyrics/core": "latest",
-    "@applemusic-like-lyrics/lyric": "latest",
-    "@pixi/core": "latest",
-    "@pixi/utils": "latest",
-    "vite": "^8.3.5"
+    "@applemusic-like-lyrics/core": "0.7.2",
+    "@applemusic-like-lyrics/lyric": "1.1.0",
+    "@pixi/core": "7.4.3",
+    "@pixi/utils": "7.4.3",
+    "vite": "8.4.2"
   },
   "devDependencies": {
-    "@types/react": "latest",
-    "@types/react-dom": "latest",
-    "esbuild": "latest",
-    "rollup": "latest",
-    "terser": "latest",
-    "typescript": "latest",
-    "vite-plugin-top-level-await": "--latest",
-    "vite-plugin-wasm": "latest"
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "rollup": "4.70.2",
+    "terser": "5.51.4",
+    "typescript": "7.0.2",
+    "vite-plugin-top-level-await": "^1.2.2",
+    "vite-plugin-wasm": "3.6.0"
   },
   "allowScripts": {
     "@swc/core": true,
