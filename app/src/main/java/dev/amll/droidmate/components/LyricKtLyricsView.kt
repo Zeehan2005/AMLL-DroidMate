@@ -1,8 +1,10 @@
 package dev.amll.droidmate.components
 
+import android.view.MotionEvent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.zeehan2005.scoremuse.global.LyricLine
@@ -14,6 +16,9 @@ import io.github.zennmn.lyrickt.LyricVoice
 import io.github.zennmn.lyrickt.NativeLyricsView
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+
+/** AMLL core 默认 alignPosition=0.35 且 alignAnchor=Center，LyricKt 用相同的行中心高度对齐。 */
+private const val AMLL_FOCUS_POSITION_RATIO = 0.35f
 
 private data class InstalledSong(
     val source: UnifiedLyrics?,
@@ -30,8 +35,10 @@ fun LyricKtLyricsView(
     currentTime: Long,
     isPlaying: Boolean,
     onLineSeek: (Long) -> Unit,
+    onLyricsClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    val onLyricsClickState = rememberUpdatedState(onLyricsClick)
     val prepared by produceState<NativeLyricsView.PreparedSong?>(initialValue = null, key1 = lyrics) {
         value = lyrics?.let { source ->
             withContext(Dispatchers.Default) {
@@ -42,9 +49,27 @@ fun LyricKtLyricsView(
 
     AndroidView(
         modifier = modifier,
-        factory = { context -> NativeLyricsView(context) },
+        factory = { context ->
+            NativeLyricsView(context).apply {
+                // 原生 RecyclerView 会消费触摸事件，外层 Compose 的点击检测收不到 UP，
+                // 因此在 DOWN 时就把触摸交给宿主，与 AMLL 模式下点击/滑动唤醒控件一致。
+                setOnTouchListener { _, event ->
+                    if (event.actionMasked == MotionEvent.ACTION_DOWN) {
+                        onLyricsClickState.value?.invoke()
+                    }
+                    false
+                }
+                addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
+                    setFocusCenter(height * AMLL_FOCUS_POSITION_RATIO)
+                }
+            }
+        },
         update = { view ->
-            view.onSeek = onLineSeek
+            view.onSeek = { target ->
+                onLineSeek(target)
+                // 点击预览只在宿主确认跳转后才继续推进，MediaSession 无完成回调，需立即确认。
+                view.confirmSeek(target, isPlaying, requestedPositionMs = target)
+            }
             val installed = view.tag as? InstalledSong
             val currentPrepared = prepared
             if (installed == null || installed.source !== lyrics || installed.prepared !== currentPrepared) {

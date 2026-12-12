@@ -1347,6 +1347,7 @@ fun LyricsVisualLayer(
                     currentTime = currentTime,
                     isPlaying = nowPlaying?.isPlaying ?: false,
                     onLineSeek = onLineSeek,
+                    onLyricsClick = onFullscreenTap,
                     modifier = Modifier.fillMaxSize()
                 )
             } else {
