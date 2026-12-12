@@ -24,4 +24,5 @@ dependencies {
     implementation("androidx.core:core-ktx:1.20.0-rc01")
     api("androidx.recyclerview:recyclerview:1.3.2")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
+    implementation("com.google.budoux:budoux:0.10.5")
 }
