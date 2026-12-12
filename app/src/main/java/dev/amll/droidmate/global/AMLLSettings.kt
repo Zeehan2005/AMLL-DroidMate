@@ -15,6 +15,9 @@ object AMLLSettings {
     private const val KEY_AMLL_ACTIVE_FONT_ID = "amll_active_font_id"  // 当前激活的字体 ID
     private const val KEY_AMLL_ENABLED_FONT_IDS = "amll_enabled_font_ids"  // 启用的字体 ID 列表
 
+    /** 歌词渲染器：false = AMLL WebView，true = LyricKt 原生视图 */
+    private const val KEY_LYRICS_RENDERER_LYRICKT = "lyrics_renderer_lyrickt"
+
     /** 动画相关设置（控制歌词运动和动画效果） */
     private const val KEY_AMLL_ANIMATION_ENABLE_SPRING = "amll_animation_enable_spring"  // 启用弹簧动画
     private const val KEY_AMLL_ANIMATION_ENABLE_SCALE = "amll_animation_enable_scale"  // 启用缩放效果
@@ -324,6 +327,16 @@ object AMLLSettings {
         } catch (_: Exception) {
         }
         return null
+    }
+
+    // === 歌词渲染器设置 ===
+
+    /** 是否使用 LyricKt 原生歌词视图；未设置时默认使用 AMLL WebView。 */
+    fun isLyricKtRendererEnabled(context: Context): Boolean =
+        getBooleanOrNull(context, KEY_LYRICS_RENDERER_LYRICKT) ?: false
+
+    fun setLyricKtRendererEnabled(context: Context, enabled: Boolean) {
+        prefs(context).putBooleanAsync(KEY_LYRICS_RENDERER_LYRICKT, enabled)
     }
 
     // === 动画设置 ===

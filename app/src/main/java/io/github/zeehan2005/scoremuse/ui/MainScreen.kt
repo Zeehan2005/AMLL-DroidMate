@@ -143,6 +143,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.util.Locale
 import dev.amll.droidmate.components.AMLLLyricsView
+import dev.amll.droidmate.components.LyricKtLyricsView
 import kotlin.collections.isNotEmpty
 import kotlin.collections.map
 import kotlin.jvm.java
@@ -261,6 +262,10 @@ fun MainScreen() {
     var isLyricsFullscreen by remember { mutableStateOf(true) }
 
     var webViewReloadKey by remember { mutableIntStateOf(0) }
+    // 歌词渲染器由组件设置页持久化；这里读取并在返回主界面时刷新。
+    var useLyricKtRenderer by remember {
+        mutableStateOf(AMLLSettings.isLyricKtRendererEnabled(context))
+    }
     var showMenu by remember { mutableStateOf(false) }
     var showOpenAppDialog by remember { mutableStateOf(false) }
     var showAutoUpdateDialog by remember { mutableStateOf(false) }
@@ -373,6 +378,7 @@ fun MainScreen() {
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> pausedByLeaving = true
                 Lifecycle.Event.ON_RESUME -> {
+                    useLyricKtRenderer = AMLLSettings.isLyricKtRendererEnabled(context)
                     if (pausedByLeaving) {
                         pausedByLeaving = false
                         showControlsAndWaitForInteraction()
@@ -453,6 +459,7 @@ fun MainScreen() {
                         lyrics = currentLyrics,
                         currentTime = lyricTime,
                         webViewReloadKey = webViewReloadKey,
+                        useLyricKtRenderer = useLyricKtRenderer,
                         onLineSeek = {
                             viewModel.seekTo(it)
                             resetHideTimer()
@@ -770,6 +777,7 @@ fun MainScreen() {
                                     lyrics = currentLyrics,
                                     currentTime = lyricTime,
                                     webViewReloadKey = webViewReloadKey,
+                                    useLyricKtRenderer = useLyricKtRenderer,
                                     onLineSeek = { viewModel.seekTo(it) },
                                     onFullscreenTap = {
                                         if (currentLyrics != null) isLyricsFullscreen = true
@@ -811,6 +819,7 @@ fun MainScreen() {
                             lyrics = currentLyrics,
                             currentTime = lyricTime,
                             webViewReloadKey = webViewReloadKey,
+                            useLyricKtRenderer = useLyricKtRenderer,
                             onLineSeek = {
                                 viewModel.seekTo(it)
                                 if (isLyricsFullscreen) resetHideTimer()
@@ -1250,6 +1259,7 @@ fun LyricsVisualLayer(
     debugSource: String = "MainScreen",
     useAndroidBlurOverride: Boolean? = null,
     isInteractive: Boolean = true,
+    useLyricKtRenderer: Boolean = false,
 ) {
     val context = LocalContext.current
     val useAndroidBlur = useAndroidBlurOverride
@@ -1315,19 +1325,43 @@ fun LyricsVisualLayer(
             )
         }
 
-        // 使用 AMLLLyricsView 组件显示歌词和背景
-        key(webViewReloadKey) {
+        // LyricKt 自身不绘制背景；设置选择 AMLL 背景渲染器时，在原生歌词层下面
+        // 单独挂一个仅负责背景的 AMLL WebView。关闭时继续使用上面的 Android 模糊背景。
+        if (useLyricKtRenderer && !useAndroidBlur) {
             AMLLLyricsView(
-                lyrics = lyrics,
+                lyrics = null,
                 currentTime = currentTime,
                 albumArtUri = effectiveAlbumArtUri,
-                debugSource = debugSource,
-                onLyricsClick = onFullscreenTap,
-                onLineSeek = onLineSeek,
+                debugSource = "$debugSource-bg",
                 isPlaying = nowPlaying?.isPlaying ?: false,
-                isInteractive = isInteractive,
+                isInteractive = false,
                 modifier = Modifier.fillMaxSize()
             )
+        }
+
+        // 歌词层：渲染器由组件设置页持久化选择
+        key(webViewReloadKey, useLyricKtRenderer) {
+            if (useLyricKtRenderer) {
+                LyricKtLyricsView(
+                    lyrics = lyrics,
+                    currentTime = currentTime,
+                    isPlaying = nowPlaying?.isPlaying ?: false,
+                    onLineSeek = onLineSeek,
+                    modifier = Modifier.fillMaxSize()
+                )
+            } else {
+                AMLLLyricsView(
+                    lyrics = lyrics,
+                    currentTime = currentTime,
+                    albumArtUri = effectiveAlbumArtUri,
+                    debugSource = debugSource,
+                    onLyricsClick = onFullscreenTap,
+                    onLineSeek = onLineSeek,
+                    isPlaying = nowPlaying?.isPlaying ?: false,
+                    isInteractive = isInteractive,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         }
     }
 }

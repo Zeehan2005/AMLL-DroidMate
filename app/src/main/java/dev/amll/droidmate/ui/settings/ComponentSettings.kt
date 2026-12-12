@@ -50,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -98,6 +99,10 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
     var backgroundRendererEnabled by remember {
         mutableStateOf(AMLLSettings.isAmllBackgroundRendererEnabled(context) ?: false)
     }
+    var useLyricKtRenderer by remember {
+        mutableStateOf(AMLLSettings.isLyricKtRendererEnabled(context))
+    }
+    val amllOnlyAlpha = if (useLyricKtRenderer) 0.45f else 1f
 
     // 字体设置状态
     val amllFontFamilyState = rememberTextFieldState(AMLLSettings.getAmllFontFamily(context))
@@ -240,6 +245,42 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .clickable {
+                        val newState = !useLyricKtRenderer
+                        useLyricKtRenderer = newState
+                        AMLLSettings.setLyricKtRendererEnabled(context, newState)
+                    },
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.fillMaxWidth(0.75f)) {
+                        Text("LyricKt 原生歌词组件", color = MaterialTheme.colorScheme.onSurface)
+                        Text(
+                            text = "关闭时使用 AMLL WebView；开启后仅 AMLL 生效的动画与字体设置不可用",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                        )
+                    }
+                    SwitchWithIcon(
+                        checked = useLyricKtRenderer,
+                        onCheckedChange = { enabled ->
+                            useLyricKtRenderer = enabled
+                            AMLLSettings.setLyricKtRendererEnabled(context, enabled)
+                        },
+                        colors = switchColors
+                    )
+                }
+            }
+
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
                     .height(220.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
@@ -251,6 +292,7 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
                     onLineSeek = {},
                     debugSource = "GraphicSettingsPreview",
                     useAndroidBlurOverride = !backgroundRendererEnabled,
+                    useLyricKtRenderer = useLyricKtRenderer,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -264,11 +306,12 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable {
+                    .clickable(enabled = !useLyricKtRenderer) {
                         val newState = !blurEnabled
                         blurEnabled = newState
                         AMLLSettings.setAmllAnimationBlurEnabled(context, newState)
-                    },
+                    }
+                    .alpha(amllOnlyAlpha),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Row(
@@ -287,6 +330,7 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
                             blurEnabled = enabled
                             AMLLSettings.setAmllAnimationBlurEnabled(context, enabled)
                         },
+                        enabled = !useLyricKtRenderer,
                         colors = switchColors
                     )
                 }
@@ -295,11 +339,12 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable {
+                    .clickable(enabled = !useLyricKtRenderer) {
                         val newState = !springEnabled
                         springEnabled = newState
                         AMLLSettings.setAmllAnimationSpringEnabled(context, newState)
-                    },
+                    }
+                    .alpha(amllOnlyAlpha),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Row(
@@ -318,6 +363,7 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
                             springEnabled = enabled
                             AMLLSettings.setAmllAnimationSpringEnabled(context, enabled)
                         },
+                        enabled = !useLyricKtRenderer,
                         colors = switchColors
                     )
                 }
@@ -374,7 +420,8 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
 
             OutlinedTextField(
                 state = amllFontFamilyState,
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().alpha(amllOnlyAlpha),
+                enabled = !useLyricKtRenderer,
                 label = { Text("font-family") },
                 lineLimits = TextFieldLineLimits.MultiLine(1, 3),
             )
@@ -388,7 +435,8 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
                         AMLLSettings.setAmllFontFamily(context, amllFontFamilyState.text.toString())
                         fontStatusMessage = "font-family 设置已保存"
                     },
-                    modifier = Modifier.weight(1f)
+                    enabled = !useLyricKtRenderer,
+                    modifier = Modifier.weight(1f).alpha(amllOnlyAlpha)
                 ) {
                     Text("保存")
                 }
@@ -401,7 +449,8 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
                         // 因此放开为 */*，并在 importFontToInternalStorage 中按扩展名校验。
                         importFontLauncher.launch(arrayOf("*/*"))
                     },
-                    modifier = Modifier.weight(1f)
+                    enabled = !useLyricKtRenderer,
+                    modifier = Modifier.weight(1f).alpha(amllOnlyAlpha)
                 ) {
                     Text("导入字体")
                 }
@@ -419,7 +468,8 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
                         AMLLSettings.setAmllLyricFontSize(context, 0)
                         fontStatusMessage = "已还原为默认 font-family 设置"
                     },
-                    modifier = Modifier.weight(1f)
+                    enabled = !useLyricKtRenderer,
+                    modifier = Modifier.weight(1f).alpha(amllOnlyAlpha)
                 ) {
                     Text("还原")
                 }
@@ -467,7 +517,8 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
             Slider(state = rememberSliderState(
                 value = fontWeight.toFloat(),
                 steps = 7, trackRange = 100f..900f
-            ), modifier = Modifier.fillMaxWidth(), enabled = true, onValueChange = {
+            ), modifier = Modifier.fillMaxWidth().alpha(amllOnlyAlpha),
+                enabled = !useLyricKtRenderer, onValueChange = {
                                 fontWeight = it.toInt()
                                 AMLLSettings.setAmllFontWeight(context, fontWeight)
                             }, onValueChangeFinished = null, colors = SliderDefaults.colors(), interactionSource = remember { MutableInteractionSource() })
@@ -493,13 +544,15 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
                             AMLLSettings.setAmllLyricFontSize(context, lyricFontSize)
                         }
                     },
+                    enabled = !useLyricKtRenderer,
                     colors = switchColors
                 )
             }
             Slider(state = rememberSliderState(
                 value = lyricFontSize.toFloat(),
                 steps = 0, trackRange = 12f..48f
-            ), modifier = Modifier.fillMaxWidth(), enabled = !useDefaultFontSize, onValueChange = {
+            ), modifier = Modifier.fillMaxWidth().alpha(amllOnlyAlpha),
+                enabled = !useLyricKtRenderer && !useDefaultFontSize, onValueChange = {
                                 lyricFontSize = it.toInt()
                                 if (!useDefaultFontSize) AMLLSettings.setAmllLyricFontSize(context, lyricFontSize)
                             }, onValueChangeFinished = null, colors = SliderDefaults.colors(), interactionSource = remember { MutableInteractionSource() })
@@ -519,7 +572,7 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
                 )
                 sortedFonts.forEach { font ->
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().alpha(amllOnlyAlpha),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -545,7 +598,7 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
                                 contentDescription = "删除",
                                 tint = MaterialTheme.colorScheme.error,
                                 modifier = Modifier
-                                    .clickable {
+                                    .clickable(enabled = !useLyricKtRenderer) {
                                         File(font.absolutePath).takeIf { it.exists() }?.delete()
                                         importedFonts = AMLLSettings.removeAmllFontFile(context, font.id)
                                         val next = enabledFontIds.toMutableSet().apply { remove(font.id) }
@@ -573,6 +626,7 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
                                         "已停用字体: ${font.displayName}"
                                     }
                                 },
+                                enabled = !useLyricKtRenderer,
                                 colors = switchColors
                             )
                         }

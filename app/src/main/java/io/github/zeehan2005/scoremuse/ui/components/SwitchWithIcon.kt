@@ -22,6 +22,7 @@ fun SwitchWithIcon(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     colors: SwitchColors = SwitchDefaults.colors(),
 ) {
     // Use Material3 native thumbContent to show icons inside the switch thumb. This matches the
@@ -29,6 +30,7 @@ fun SwitchWithIcon(
     Switch(
         checked = checked,
         onCheckedChange = onCheckedChange,
+        enabled = enabled,
         colors = colors,
         modifier = modifier.semantics { },
         thumbContent = {

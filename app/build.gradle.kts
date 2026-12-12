@@ -281,6 +281,10 @@ androidComponents {
 // 依赖管理配置
 // ============================================================================
 dependencies {
+    // ==================== 歌词渲染器 ====================
+    // LyricKt 原生歌词 View（与 AMLL WebView 渲染器并存，用于对比接入效果）
+    implementation(project(":lyrickt"))
+
     // ==================== Compose BOM (Bill of Materials) ====================
     // 使用 BOM 统一管理所有 Compose 相关库的版本，避免版本冲突。
     // 注意：所有 androidx.compose.* 依赖都不要写显式版本号，统一由 BOM 决定，

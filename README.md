@@ -46,6 +46,7 @@
 - 多源歌词匹配：[Unilyric `apoint123/Unilyric`](https://github.com/apoint123/Unilyric)
 - QQ音乐歌词获取与解密：参照 [`L-1124/QQMusicApi`](https://github.com/L-1124/QQMusicApi) 及其上游项目算法
 - 优质歌词来源：[AMLL TTML DB `amll-dev/amll-ttml-db`](https://github.com/amll-dev/amll-ttml-db)
+- 可选原生歌词渲染器：[LyricKt `Zennmn/LyricKt`](https://github.com/Zennmn/LyricKt)，通过 git submodule 引入（`third_party/LyricKt`）
 - 示例专辑图：[Background, Blue, Black royalty-free stock illustration](https://pixabay.com/zh/illustrations/background-blue-black-light-1591226/) by frankeh in pixabay under [pixabay content license](https://pixabay.com/service/license-summary/). 
 
 

@@ -25,3 +25,6 @@ rootProject.name = "AMLL DroidMate"
 // 包含的子模块
 // ":app" 表示包含 app 目录下的模块（主要的 Android 应用模块）
 include(":app")
+include(":lyrickt")
+project(":lyrickt").projectDir = file("third_party/LyricKt/lyrics")
+project(":lyrickt").buildFileName = "../../../lyrickt/lyrickt.build.gradle.kts"
