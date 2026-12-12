@@ -69,6 +69,9 @@ export default defineConfig({
   build: {
     outDir: 'dist',  // 构建产物输出目录
     emptyOutDir: true,  // 构建前清空输出目录
+    // vite-plugin-top-level-await 会在 generateBundle 阶段用 esbuild 把最终 chunk
+    // 降回旧浏览器目标；AMLL core 的部分解构写法无法降级，直接让 Vite 输出 esnext。
+    target: 'esnext',
     sourcemap: true,  // 生成 Source Map 文件（便于调试）
     cssCodeSplit: false,  // 不拆分 CSS 文件，保持单一 CSS 文件
     minify: false,  // 不压缩代码（保留可读性，便于调试）
