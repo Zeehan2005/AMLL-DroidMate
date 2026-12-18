@@ -143,6 +143,7 @@ import kotlinx.coroutines.withContext
 import timber.log.Timber
 import java.util.Locale
 import dev.amll.droidmate.components.AMLLLyricsView
+import dev.amll.droidmate.components.LyricKtAppearance
 import dev.amll.droidmate.components.LyricKtLyricsView
 import kotlin.collections.isNotEmpty
 import kotlin.collections.map
@@ -266,6 +267,10 @@ fun MainScreen() {
     var useLyricKtRenderer by remember {
         mutableStateOf(AMLLSettings.isLyricKtRendererEnabled(context))
     }
+    // 组件设置页的字体/动画设置同样作用于 LyricKt，返回主界面时重新读取。
+    var lyricKtAppearance by remember {
+        mutableStateOf(LyricKtAppearance.from(context))
+    }
     var showMenu by remember { mutableStateOf(false) }
     var showOpenAppDialog by remember { mutableStateOf(false) }
     var showAutoUpdateDialog by remember { mutableStateOf(false) }
@@ -379,6 +384,7 @@ fun MainScreen() {
                 Lifecycle.Event.ON_PAUSE -> pausedByLeaving = true
                 Lifecycle.Event.ON_RESUME -> {
                     useLyricKtRenderer = AMLLSettings.isLyricKtRendererEnabled(context)
+                    lyricKtAppearance = LyricKtAppearance.from(context)
                     if (pausedByLeaving) {
                         pausedByLeaving = false
                         showControlsAndWaitForInteraction()
@@ -460,6 +466,7 @@ fun MainScreen() {
                         currentTime = lyricTime,
                         webViewReloadKey = webViewReloadKey,
                         useLyricKtRenderer = useLyricKtRenderer,
+                        lyricKtAppearance = lyricKtAppearance,
                         onLineSeek = {
                             viewModel.seekTo(it)
                             resetHideTimer()
@@ -778,6 +785,7 @@ fun MainScreen() {
                                     currentTime = lyricTime,
                                     webViewReloadKey = webViewReloadKey,
                                     useLyricKtRenderer = useLyricKtRenderer,
+                                    lyricKtAppearance = lyricKtAppearance,
                                     onLineSeek = { viewModel.seekTo(it) },
                                     onFullscreenTap = {
                                         if (currentLyrics != null) isLyricsFullscreen = true
@@ -820,6 +828,7 @@ fun MainScreen() {
                             currentTime = lyricTime,
                             webViewReloadKey = webViewReloadKey,
                             useLyricKtRenderer = useLyricKtRenderer,
+                            lyricKtAppearance = lyricKtAppearance,
                             onLineSeek = {
                                 viewModel.seekTo(it)
                                 if (isLyricsFullscreen) resetHideTimer()
@@ -1260,8 +1269,10 @@ fun LyricsVisualLayer(
     useAndroidBlurOverride: Boolean? = null,
     isInteractive: Boolean = true,
     useLyricKtRenderer: Boolean = false,
+    lyricKtAppearance: LyricKtAppearance? = null,
 ) {
     val context = LocalContext.current
+    val resolvedLyricKtAppearance = lyricKtAppearance ?: LyricKtAppearance.from(context)
     val useAndroidBlur = useAndroidBlurOverride
         ?: !(AMLLSettings.isAmllBackgroundRendererEnabled(context) ?: true)
     val fallbackAlbumArtUri = remember(context) {
@@ -1346,6 +1357,7 @@ fun LyricsVisualLayer(
                     lyrics = lyrics,
                     currentTime = currentTime,
                     isPlaying = nowPlaying?.isPlaying ?: false,
+                    appearance = resolvedLyricKtAppearance,
                     onLineSeek = onLineSeek,
                     onLyricsClick = onFullscreenTap,
                     modifier = Modifier.fillMaxSize()
