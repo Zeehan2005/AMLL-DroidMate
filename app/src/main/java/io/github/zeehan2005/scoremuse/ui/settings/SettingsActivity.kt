@@ -1,11 +1,14 @@
 package io.github.zeehan2005.scoremuse.ui.settings
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -151,6 +154,9 @@ private fun SettingsPage(
         )
     }
     var autoCheckEnabled by remember { mutableStateOf(AppSettings.isAutoUpdateCheckEnabled(context)) }
+    var liveUpdateEnabled by remember {
+        mutableStateOf(AppSettings.isLyricLiveUpdateEnabled(context))
+    }
     var updateChannel by remember { mutableStateOf(AppSettings.getUpdateChannel(context)) }
     var skipPreviousRewinds by remember {
         mutableStateOf(
@@ -243,6 +249,22 @@ private fun SettingsPage(
                 },
                 switchColors = switchColors
             )
+
+
+
+            // API 36 (Android 16) 起才有实时通知的系统设置页
+            if (Build.VERSION.SDK_INT >= 36) {
+                SettingsToggleItem(
+                    title = "实时通知样式",
+                    description = "将歌词通知显示为系统实时更新卡片，仅显示歌词。需要系统允许本应用发布实时通知；Android 16 以下保持原有样式。",
+                    checked = liveUpdateEnabled,
+                    onCheckedChange = { enabled ->
+                        liveUpdateEnabled = enabled
+                        AppSettings.setLyricLiveUpdateEnabled(context, enabled)
+                    },
+                    switchColors = switchColors
+                )
+            }
 
             SettingsHeader("歌曲结构显示条")
 

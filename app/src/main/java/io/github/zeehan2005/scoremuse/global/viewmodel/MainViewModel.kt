@@ -18,6 +18,7 @@ import io.github.zeehan2005.scoremuse.components.ServiceLocator
 import io.github.zeehan2005.scoremuse.global.NowPlayingMusic
 import io.github.zeehan2005.scoremuse.global.SongStructure
 import io.github.zeehan2005.scoremuse.global.UnifiedLyrics
+import io.github.zeehan2005.scoremuse.service.LyricLiveUpdateInfo
 import io.github.zeehan2005.scoremuse.service.LyricNotificationManager
 import io.github.zeehan2005.scoremuse.service.MediaInfoService
 import io.github.zeehan2005.scoremuse.global.AppSettings
@@ -87,14 +88,18 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == LyricNotificationManager.ACTION_LYRIC_NOTIFICATION_DISMISSED) {
                 Timber.i("[NotificationListener] Lyric notification dismissed by user")
-                lyricNotificationManager.cancel()
+                lyricNotificationManager.onDismissedByUser()
             }
         }
     }
 
     private val preferenceListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == "song_structure_bar_enabled") {
-            _isSongStructureBarEnabled.value = AppSettings.isSongStructureBarEnabled(context)
+        when (key) {
+            AppSettings.KEY_SONG_STRUCTURE_BAR_ENABLED ->
+                _isSongStructureBarEnabled.value = AppSettings.isSongStructureBarEnabled(context)
+            AppSettings.KEY_LYRIC_NOTIFICATION_ENABLED, AppSettings.KEY_LYRIC_LIVE_UPDATE_ENABLED ->
+                // 设置页切换开关后立即按当前播放状态重建通知
+                updateLyricNotification(lyricsMutable.value, nowPlayingMusicMutable.value)
         }
     }
 
@@ -153,16 +158,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         val currentLine = lyrics.lines.firstOrNull { time in it.startTime..it.endTime }
             ?: lyrics.lines.lastOrNull { it.startTime <= time }
 
+        val liveUpdate = if (AppSettings.isLyricLiveUpdateEnabled(context)) {
+            LyricLiveUpdateInfo(lyricTimeMs = time)
+        } else {
+            null
+        }
+
         if (!music.isPlaying) {
             if (!pausedNotificationSent) {
-                lyricNotificationManager.showOrUpdate(currentLine, ongoing = false)
+                lyricNotificationManager.showOrUpdate(currentLine, ongoing = false, liveUpdate = liveUpdate)
                 pausedNotificationSent = true
             }
             return
         }
 
         pausedNotificationSent = false
-        lyricNotificationManager.showOrUpdate(currentLine, ongoing = true)
+        lyricNotificationManager.showOrUpdate(currentLine, ongoing = true, liveUpdate = liveUpdate)
     }
 
     internal fun getLyricTimeWithDeviceOffset(music: NowPlayingMusic?): Long {

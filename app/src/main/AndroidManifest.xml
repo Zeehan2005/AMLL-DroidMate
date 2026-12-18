@@ -53,6 +53,8 @@
     <!-- ==================== 通知权限 ==================== -->
     <!-- 发送通知：Android 13+ 需要显式请求通知权限 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- 实时更新通知：Android 16+ 将持续性通知提升为实时更新所需的普通权限 -->
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     
     <!-- ==================== 前台服务权限 ==================== -->
     <!-- 前台服务：保持后台服务持续运行（Android 9.0+） -->
