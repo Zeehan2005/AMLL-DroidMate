@@ -443,7 +443,7 @@ private class LyricKtFontTheme(
         return typefaces.getOrPut(resolvedWeight) { stack.baseTypeface(resolvedWeight) }
     }
 
-    override fun typefaceForCodePoint(
+    fun typefaceForCodePoint(
         context: Context,
         codePoint: Int,
         weight: Int,
