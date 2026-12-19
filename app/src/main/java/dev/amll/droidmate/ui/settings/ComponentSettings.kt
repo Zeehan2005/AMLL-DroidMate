@@ -100,7 +100,7 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
         mutableStateOf(AMLLSettings.isAmllAnimationSpringEnabled(context) ?: true)
     }
     var backgroundRendererEnabled by remember {
-        mutableStateOf(AMLLSettings.isAmllBackgroundRendererEnabled(context) ?: false)
+        mutableStateOf(AMLLSettings.isAmllBackgroundRendererEnabled(context) ?: true)
     }
     var useAmllWebView by remember {
         mutableStateOf(!AMLLSettings.isLyricKtRendererEnabled(context))
