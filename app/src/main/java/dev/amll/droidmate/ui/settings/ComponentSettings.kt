@@ -22,7 +22,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledIconButton
@@ -37,6 +39,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberSliderState
 import androidx.compose.material3.rememberTopAppBarState
@@ -99,8 +102,26 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
     var backgroundRendererEnabled by remember {
         mutableStateOf(AMLLSettings.isAmllBackgroundRendererEnabled(context) ?: false)
     }
-    var useLyricKtRenderer by remember {
-        mutableStateOf(AMLLSettings.isLyricKtRendererEnabled(context))
+    var useAmllWebView by remember {
+        mutableStateOf(!AMLLSettings.isLyricKtRendererEnabled(context))
+    }
+
+    // 轻量模式只在 LyricKt 下存在，复用 spring 设置的反向值：spring 关闭即轻量模式开启。
+    // 开启轻量模式时强制关闭歌词模糊（含持久化状态），避免重复的高度模糊开销。
+    val lightweightMode = !useAmllWebView && !springEnabled
+    val setLightweightMode: (Boolean) -> Unit = { enabled ->
+        springEnabled = !enabled
+        AMLLSettings.setAmllAnimationSpringEnabled(context, !enabled)
+        if (enabled) {
+            blurEnabled = false
+            AMLLSettings.setAmllAnimationBlurEnabled(context, false)
+        }
+    }
+    LaunchedEffect(lightweightMode) {
+        if (lightweightMode && blurEnabled) {
+            blurEnabled = false
+            AMLLSettings.setAmllAnimationBlurEnabled(context, false)
+        }
     }
 
     // 字体设置状态
@@ -117,6 +138,20 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
     }
     var enabledFontIds by remember { mutableStateOf(AMLLSettings.getEnabledAmllFontFileIds(context).toSet()) }
     var fontStatusMessage by remember { mutableStateOf<String?>(null) }
+    var showResetConfirmDialog by remember { mutableStateOf(false) }
+
+    val resetFontSettings: () -> Unit = {
+        AMLLSettings.resetAmllFontSettings(context)
+        amllFontFamilyState.setTextAndPlaceCursorAtEnd(AMLLSettings.getDefaultAmllFontFamily())
+        enabledFontIds = emptySet()
+        importedFonts = emptyList()
+        fontWeight = AMLLSettings.DEFAULT_AMLL_FONT_WEIGHT
+        useDefaultFontWeight = true
+        useDefaultFontSize = true
+        lyricFontSize = AMLLSettings.DEFAULT_AMLL_LYRIC_FONT_SIZE
+        AMLLSettings.setAmllLyricFontSize(context, 0)
+        fontStatusMessage = "已还原为默认 font-family 设置"
+    }
 
     val importFontLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenMultipleDocuments()
@@ -208,7 +243,7 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
         fontFamily = amllFontFamilyState.text.toString(),
         fontWeight = fontWeight.takeIf { !useDefaultFontWeight },
         fontSizePx = lyricFontSize.takeIf { !useDefaultFontSize },
-        blurEnabled = blurEnabled,
+        blurEnabled = blurEnabled && !lightweightMode,
         springEnabled = springEnabled,
         enabledFontIds = enabledFontIds,
     )
@@ -256,9 +291,9 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .clickable {
-                        val newState = !useLyricKtRenderer
-                        useLyricKtRenderer = newState
-                        AMLLSettings.setLyricKtRendererEnabled(context, newState)
+                        val newState = !useAmllWebView
+                        useAmllWebView = newState
+                        AMLLSettings.setLyricKtRendererEnabled(context, !newState)
                     },
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
@@ -270,18 +305,18 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.fillMaxWidth(0.75f)) {
-                        Text("LyricKt 原生歌词组件", color = MaterialTheme.colorScheme.onSurface)
+                        Text("使用AMLL WebView", color = MaterialTheme.colorScheme.onSurface)
                         Text(
-                            text = "关闭时使用 AMLL WebView，开启时使用 LyricKt 原生歌词；下方动画与字体设置在两种模式下均生效",
+                            text = "开启后将获得最忠于AMLL的效果。会大幅增加卡顿和耗电。关闭时将使用 LyricKt 渲染以在移动设备上更高效的运行。",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                         )
                     }
                     SwitchWithIcon(
-                        checked = useLyricKtRenderer,
+                        checked = useAmllWebView,
                         onCheckedChange = { enabled ->
-                            useLyricKtRenderer = enabled
-                            AMLLSettings.setLyricKtRendererEnabled(context, enabled)
+                            useAmllWebView = enabled
+                            AMLLSettings.setLyricKtRendererEnabled(context, !enabled)
                         },
                         colors = switchColors
                     )
@@ -302,7 +337,7 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
                     onLineSeek = {},
                     debugSource = "GraphicSettingsPreview",
                     useAndroidBlurOverride = !backgroundRendererEnabled,
-                    useLyricKtRenderer = useLyricKtRenderer,
+                    useLyricKtRenderer = !useAmllWebView,
                     lyricKtAppearance = lyricKtAppearance,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -317,7 +352,7 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable {
+                    .clickable(enabled = !lightweightMode) {
                         val newState = !blurEnabled
                         blurEnabled = newState
                         AMLLSettings.setAmllAnimationBlurEnabled(context, newState)
@@ -332,10 +367,14 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.fillMaxWidth(0.75f)) {
-                        Text("歌词模糊", color = MaterialTheme.colorScheme.onSurface)
+                        Text(
+                            text = "歌词模糊",
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = if (lightweightMode) 0.38f else 1f)
+                        )
                     }
                     SwitchWithIcon(
-                        checked = blurEnabled,
+                        checked = blurEnabled && !lightweightMode,
+                        enabled = !lightweightMode,
                         onCheckedChange = { enabled ->
                             blurEnabled = enabled
                             AMLLSettings.setAmllAnimationBlurEnabled(context, enabled)
@@ -345,39 +384,72 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
                 }
             }
 
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable {
-                        val newState = !springEnabled
-                        springEnabled = newState
-                        AMLLSettings.setAmllAnimationSpringEnabled(context, newState)
-                    },
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
-            ) {
-                Row(
+            if (!useAmllWebView) {
+                // 轻量模式只在 LyricKt 下有意义：关闭滚动/缩放装饰动效并停用歌词模糊。
+                Card(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(12.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .clickable { setLightweightMode(!lightweightMode) },
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth(0.75f)) {
-                        Text("歌词弹簧", color = MaterialTheme.colorScheme.onSurface)
-                        Text(
-                            text = "LyricKt 关闭时使用轻量模式，同时停用模糊",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth(0.75f)) {
+                            Text("轻量模式", color = MaterialTheme.colorScheme.onSurface)
+                            Text(
+                                text = "关闭滚动/缩放等装饰动效以降低渲染开销。此模式下歌词模糊不可用。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                            )
+                        }
+                        SwitchWithIcon(
+                            checked = lightweightMode,
+                            onCheckedChange = setLightweightMode,
+                            colors = switchColors
                         )
                     }
-                    SwitchWithIcon(
-                        checked = springEnabled,
-                        onCheckedChange = { enabled ->
-                            springEnabled = enabled
-                            AMLLSettings.setAmllAnimationSpringEnabled(context, enabled)
+                }
+            } else {
+                // 弹簧动画是 AMLL WebView 专属选项。
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            val newState = !springEnabled
+                            springEnabled = newState
+                            AMLLSettings.setAmllAnimationSpringEnabled(context, newState)
                         },
-                        colors = switchColors
-                    )
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(12.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.fillMaxWidth(0.75f)) {
+                            Text("歌词弹簧", color = MaterialTheme.colorScheme.onSurface)
+                            Text(
+                                text = "控制 AMLL WebView 的弹簧动画效果",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
+                            )
+                        }
+                        SwitchWithIcon(
+                            checked = springEnabled,
+                            onCheckedChange = { enabled ->
+                                springEnabled = enabled
+                                AMLLSettings.setAmllAnimationSpringEnabled(context, enabled)
+                            },
+                            colors = switchColors
+                        )
+                    }
                 }
             }
 
@@ -436,11 +508,6 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
                 label = { Text("font-family") },
                 lineLimits = TextFieldLineLimits.MultiLine(1, 3),
             )
-            Text(
-                text = "按逗号分隔的字体栈；LyricKt 会为缺字字形依次尝试后面的字体，已启用的导入字体优先于系统字体",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f)
-            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -470,18 +537,7 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
                 }
 
                 OutlinedButton(
-                    onClick = {
-                        AMLLSettings.resetAmllFontSettings(context)
-                        amllFontFamilyState.setTextAndPlaceCursorAtEnd(AMLLSettings.getDefaultAmllFontFamily())
-                        enabledFontIds = emptySet()
-                        importedFonts = emptyList()
-                        fontWeight = AMLLSettings.DEFAULT_AMLL_FONT_WEIGHT
-                        useDefaultFontWeight = true
-                        useDefaultFontSize = true
-                        lyricFontSize = AMLLSettings.DEFAULT_AMLL_LYRIC_FONT_SIZE
-                        AMLLSettings.setAmllLyricFontSize(context, 0)
-                        fontStatusMessage = "已还原为默认 font-family 设置"
-                    },
+                    onClick = { showResetConfirmDialog = true },
                     modifier = Modifier.weight(1f)
                 ) {
                     Text("还原")
@@ -655,6 +711,33 @@ private fun ComponentSettingsPage(onBack: () -> Unit) {
                 )
             }
         }
+    }
+
+    if (showResetConfirmDialog) {
+        AlertDialog(
+            onDismissRequest = { showResetConfirmDialog = false },
+            containerColor = MaterialTheme.colorScheme.background,
+            title = { Text("还原字体设置") },
+            text = { Text("确定还原为默认字体设置吗？已导入的字体、自定义字重和字号都会被清除。") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        resetFontSettings()
+                        showResetConfirmDialog = false
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error
+                    )
+                ) {
+                    Text("还原")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showResetConfirmDialog = false }) {
+                    Text("取消")
+                }
+            }
+        )
     }
 }
 

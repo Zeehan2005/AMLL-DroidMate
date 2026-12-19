@@ -15,7 +15,7 @@ object AMLLSettings {
     private const val KEY_AMLL_ACTIVE_FONT_ID = "amll_active_font_id"  // 当前激活的字体 ID
     private const val KEY_AMLL_ENABLED_FONT_IDS = "amll_enabled_font_ids"  // 启用的字体 ID 列表
 
-    /** 歌词渲染器：false = AMLL WebView，true = LyricKt 原生视图 */
+    /** 歌词渲染器：true = LyricKt 原生视图，false = AMLL WebView；默认使用 LyricKt（WebView 关闭）。 */
     private const val KEY_LYRICS_RENDERER_LYRICKT = "lyrics_renderer_lyrickt"
 
     /** 动画相关设置（控制歌词运动和动画效果） */
@@ -331,9 +331,9 @@ object AMLLSettings {
 
     // === 歌词渲染器设置 ===
 
-    /** 是否使用 LyricKt 原生歌词视图；未设置时默认使用 AMLL WebView。 */
+    /** 是否使用 LyricKt 原生歌词视图；未设置时默认开启，即默认不使用 AMLL WebView。 */
     fun isLyricKtRendererEnabled(context: Context): Boolean =
-        getBooleanOrNull(context, KEY_LYRICS_RENDERER_LYRICKT) ?: false
+        getBooleanOrNull(context, KEY_LYRICS_RENDERER_LYRICKT) ?: true
 
     fun setLyricKtRendererEnabled(context: Context, enabled: Boolean) {
         prefs(context).putBooleanAsync(KEY_LYRICS_RENDERER_LYRICKT, enabled)
