@@ -298,6 +298,8 @@ object LyricsSession {
         var currentLine = currentLyrics?.lines?.let { lines ->
             lines.firstOrNull { time in it.startTime..it.endTime }
                 ?: lines.lastOrNull { it.startTime <= time }
+                // 尚未进入首句时也显示第一句，不要误显示“暂无歌词”
+                ?: lines.firstOrNull()
         }
         if (currentLine == null) {
             // 空文本无法维持实时活动；后台网络获取可能耗时数十秒，期间展示加载占位。
