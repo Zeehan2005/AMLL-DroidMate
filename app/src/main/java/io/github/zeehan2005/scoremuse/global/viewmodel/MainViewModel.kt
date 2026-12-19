@@ -149,14 +149,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             return
         }
 
-        if (music == null || lyrics == null) {
+        // 切歌后新歌词的获取期间 lyrics 会短暂为 null。
+        // 此时不能 cancel()：取消通知会终止 Android 实时更新活动，之后重新
+        // notify() 只会创建新的实时活动，表现为切歌时活动被掐断。
+        if (music == null) {
             lyricNotificationManager.cancel()
             return
         }
 
         val time = getLyricTimeWithDeviceOffset(music)
-        val currentLine = lyrics.lines.firstOrNull { time in it.startTime..it.endTime }
-            ?: lyrics.lines.lastOrNull { it.startTime <= time }
+        val currentLine = lyrics?.lines?.let { lines ->
+            lines.firstOrNull { time in it.startTime..it.endTime }
+                ?: lines.lastOrNull { it.startTime <= time }
+        }
 
         val liveUpdate = if (AppSettings.isLyricLiveUpdateEnabled(context)) {
             LyricLiveUpdateInfo(lyricTimeMs = time)
@@ -196,6 +201,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 val isMusicChanged =
                     oldMusic?.title != music?.title ||
                     oldMusic?.artist != music?.artist
+
+                if (isMusicChanged) {
+                    // 暂停状态下切歌也要发布一次新歌的通知，避免通知停留在上一首。
+                    pausedNotificationSent = false
+                }
 
                 nowPlayingMusicMutable.value = music
 
