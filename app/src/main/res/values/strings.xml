@@ -16,4 +16,8 @@
     
     <!-- Activity 名称（用于界面标题等） -->
     <string name="activity_name">DroidMate</string>
+
+    <!-- 未缓存歌词的网络获取期间，实时活动展示的占位文本 -->
+    <string name="lyric_loading">歌词加载中…</string>
+    <string name="lyric_unavailable">暂无歌词</string>
 </resources>
