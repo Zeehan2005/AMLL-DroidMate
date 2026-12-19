@@ -95,6 +95,7 @@ open class LyricNotificationManager(private val context: Context) {
         /** 构建通知文本（可能包含多行：主歌词 + 翻译 + 音译） */
         val safeLine = buildNotificationText(currentLine)
         val chipText = liveUpdate?.let { buildStatusChipText(currentLine, it) }
+            ?.escapeNotificationText()
         val liveKey = buildLiveUpdateKey(liveUpdate, ongoing, chipText)
 
         // 性能优化：如果内容、ongoing 状态和样式状态都没有改变，且通知当前处于激活状态，则跳过本次更新
@@ -374,6 +375,12 @@ open class LyricNotificationManager(private val context: Context) {
         // Compat 在 API 36 以下返回 false，无需额外版本判断
         return NotificationManagerCompat.from(context).canPostPromotedNotifications()
     }
+
+    /**
+     * 转义歌词中的反斜杠与双引号，避免通知内容中的引号破坏系统对文本的解析。
+     */
+    private fun String.escapeNotificationText(): String =
+        replace("\\", "\\\\").replace("\"", "\\\"")
 
     /**
      * 构建通知文本
