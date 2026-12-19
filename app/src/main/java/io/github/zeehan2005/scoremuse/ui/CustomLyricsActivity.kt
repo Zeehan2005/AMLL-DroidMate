@@ -4,6 +4,7 @@ package io.github.zeehan2005.scoremuse.ui
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
 import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
@@ -30,6 +32,7 @@ import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
@@ -60,6 +63,7 @@ import timber.log.Timber
  * 这个 Activity 允许用户手动选择或导入歌词。
  * 主要功能包括：
  * - 显示从多个平台搜索到的歌词候选列表
+ * - 支持修改歌名/歌手后重新匹配歌词
  * - 支持用户手动粘贴歌词文本
  * - 显示歌词来源和匹配置信度
  * - 支持歌词特性标签（逐字、翻译、音译等）
@@ -77,9 +81,9 @@ import timber.log.Timber
 class CustomLyricsActivity : BaseComposeActivity() {
     @Composable
     override fun RenderContent() {
-        /** 从 Intent 获取参数 */
-        val title = intent.getStringExtra(EXTRA_TITLE).orEmpty()
-        val artist = intent.getStringExtra(EXTRA_ARTIST).orEmpty()
+        /** 从 Intent 获取参数（作为可编辑的初始匹配关键词） */
+        val initialTitle = intent.getStringExtra(EXTRA_TITLE).orEmpty()
+        val initialArtist = intent.getStringExtra(EXTRA_ARTIST).orEmpty()
         val playbackSource = intent.getStringExtra(EXTRA_PLAYBACK_SOURCE)
         
         /** 获取 ViewModel（管理歌词搜索和候选列表） */
@@ -91,14 +95,14 @@ class CustomLyricsActivity : BaseComposeActivity() {
         
         // 渲染自定义歌词页面
         CustomLyricsPage(
-            title = title,
-            artist = artist,
+            initialTitle = initialTitle,
+            initialArtist = initialArtist,
             onBack = { finish() },
-            onApply = { lyricsText, lyricsSource ->
-                /** 构建返回结果 */
+            onApply = { lyricsText, lyricsSource, matchedTitle, matchedArtist ->
+                /** 构建返回结果，使用用户调整后的歌名/歌手作为歌词元数据 */
                 val result = Intent().apply {
-                    putExtra(EXTRA_TITLE, title)
-                    putExtra(EXTRA_ARTIST, artist)
+                    putExtra(EXTRA_TITLE, matchedTitle)
+                    putExtra(EXTRA_ARTIST, matchedArtist)
                     putExtra(EXTRA_LYRICS_TEXT, lyricsText)
                     putExtra(EXTRA_SOURCE, lyricsSource)
                 }
@@ -122,10 +126,10 @@ class CustomLyricsActivity : BaseComposeActivity() {
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 private fun CustomLyricsPage(
-    title: String,
-    artist: String,
+    initialTitle: String,
+    initialArtist: String,
     onBack: () -> Unit,
-    onApply: (String, String) -> Unit
+    onApply: (lyricsText: String, source: String, title: String, artist: String) -> Unit
 ) {
     val vm: CustomLyricsViewModel = viewModel()
     val candidates by vm.candidates.collectAsState()
@@ -140,6 +144,12 @@ private fun CustomLyricsPage(
     val appliedLyricsSource by vm.appliedLyricsSource.collectAsState()
     val context = androidx.compose.ui.platform.LocalContext.current
     val manualTextState = rememberTextFieldState()
+    val titleState = rememberTextFieldState(initialText = initialTitle)
+    val artistState = rememberTextFieldState(initialText = initialArtist)
+    // 用户可编辑的匹配关键词；搜索、复制/导入歌词以及结果回传都使用这里的值
+    val searchTitle = titleState.text.toString().trim()
+    val searchArtist = artistState.text.toString().trim()
+    var showMatchDialog by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
     /** File picker launcher for importing lyrics from file */
@@ -156,7 +166,7 @@ private fun CustomLyricsPage(
                         withContext(Dispatchers.Main) {
                             manualTextState.setTextAndPlaceCursorAtEnd(fileContent)
                             // 自动应用导入的歌词
-                            vm.applyManualInput(fileContent, title, artist)
+                            vm.applyManualInput(fileContent, searchTitle, searchArtist)
                         }
                     } else {
                         // Error reading file
@@ -168,13 +178,13 @@ private fun CustomLyricsPage(
         }
     }
 
-    LaunchedEffect(title, artist) {
-        vm.searchCandidates(title, artist)
+    LaunchedEffect(initialTitle, initialArtist) {
+        vm.searchCandidates(initialTitle, initialArtist)
     }
 
     LaunchedEffect(appliedLyricsText) {
         if (!appliedLyricsText.isNullOrBlank()) {
-            onApply(appliedLyricsText!!, appliedLyricsSource ?: "manual")
+            onApply(appliedLyricsText!!, appliedLyricsSource ?: "manual", searchTitle, searchArtist)
             vm.consumeAppliedLyricsText()
         }
     }
@@ -233,12 +243,14 @@ private fun CustomLyricsPage(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { showMatchDialog = true },
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
             ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(text = title.ifBlank { "未识别歌曲" }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                    Text(text = artist.ifBlank { "未知歌手" }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                    Text(text = searchTitle.ifBlank { "未识别歌曲" }, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+                    Text(text = searchArtist.ifBlank { "未知歌手" }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
 
@@ -336,7 +348,7 @@ private fun CustomLyricsPage(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Button(
-                    onClick = { vm.applyManualInput(manualTextState.text.toString(), title, artist) },
+                    onClick = { vm.applyManualInput(manualTextState.text.toString(), searchTitle, searchArtist) },
                     enabled = manualTextState.text.isNotBlank() && !isApplying,
                     modifier = Modifier.weight(1f)
                 ) {
@@ -359,6 +371,60 @@ private fun CustomLyricsPage(
                 )
             }
         }
+    }
+
+    if (showMatchDialog) {
+        AlertDialog(
+            onDismissRequest = { showMatchDialog = false },
+            containerColor = MaterialTheme.colorScheme.background,
+            title = { Text("调整匹配关键词") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "歌名或歌手识别有误时，可在此修改后重新搜索；粘贴或导入的歌词也会使用这里的名称。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        state = titleState,
+                        label = { Text("歌曲名") },
+                        modifier = Modifier.fillMaxWidth(),
+                        lineLimits = TextFieldLineLimits.SingleLine
+                    )
+                    OutlinedTextField(
+                        state = artistState,
+                        label = { Text("歌手") },
+                        modifier = Modifier.fillMaxWidth(),
+                        lineLimits = TextFieldLineLimits.SingleLine
+                    )
+                    TextButton(
+                        onClick = {
+                            titleState.setTextAndPlaceCursorAtEnd(initialTitle)
+                            artistState.setTextAndPlaceCursorAtEnd(initialArtist)
+                        },
+                        enabled = !isSearching
+                    ) {
+                        Text("恢复原值")
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        vm.searchCandidates(searchTitle, searchArtist)
+                        showMatchDialog = false
+                    },
+                    enabled = (!searchTitle.isBlank() || !searchArtist.isBlank()) && !isSearching
+                ) {
+                    Text("重新搜索")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showMatchDialog = false }) {
+                    Text("关闭")
+                }
+            }
+        )
     }
 }
 
