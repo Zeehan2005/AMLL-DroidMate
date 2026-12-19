@@ -553,6 +553,7 @@ fun MainScreen() {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
                                     .background(
                                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
                                         shape = RoundedCornerShape(12.dp)
@@ -926,6 +927,7 @@ fun MainScreen() {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
+                                        .padding(horizontal = 12.dp, vertical = 8.dp)
                                         .background(
                                             color = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
                                             shape = RoundedCornerShape(12.dp)
