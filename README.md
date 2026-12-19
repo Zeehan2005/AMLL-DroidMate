@@ -10,13 +10,11 @@
 
 即开即用 Android 端外置歌词显示器，集成 AMLL 风格渲染与多源歌词检索能力。
 
-<img width="640" height="1339" alt="Image" src="https://github.com/user-attachments/assets/b28b17e9-f73b-426e-b1aa-8b6ed8eb487d" />
+<img width="1080" height="2400" alt="AMLL DroidMate 主界面" src="https://github.com/user-attachments/assets/9645bce4-c070-4df6-937f-ff8e04f17bc1" />
 
-<img width="1280" height="800" alt="Image" src="https://github.com/user-attachments/assets/ec272e93-29d0-4b5f-b1f2-7591f3079341" />
+<img width="2798" height="1837" alt="AMLL DroidMate 平板界面" src="https://github.com/user-attachments/assets/3948ac5f-5141-4dbe-a84e-ff2fdf658ec2" />
 
-<img width="1280" height="800" alt="Image" src="https://github.com/user-attachments/assets/23da7bfc-dc8b-4093-98b7-3c067cd0a79e" />
-
-<img width="1280" height="800" alt="Image" src="https://github.com/user-attachments/assets/39bd873f-7810-49ff-a842-8b9beda0c893" />
+<img width="1002" height="184" alt="在 HyperOS 4 上的灵动岛演示图片" src="https://github.com/user-attachments/assets/593dc2af-ec01-44c2-8899-be9b8e348927" />
 
 ## 核心特性
 
