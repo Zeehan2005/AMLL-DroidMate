@@ -256,7 +256,7 @@ private fun SettingsPage(
             if (Build.VERSION.SDK_INT >= 36) {
                 SettingsToggleItem(
                     title = "实时通知样式",
-                    description = "将歌词通知显示为系统实时更新卡片，仅显示歌词。需要系统允许本应用发布实时通知；Android 16 以下保持原有样式。",
+                    description = "样式是否生效、上灵动岛、上AOD取决于设备和厂商ROM。",
                     checked = liveUpdateEnabled,
                     onCheckedChange = { enabled ->
                         liveUpdateEnabled = enabled
