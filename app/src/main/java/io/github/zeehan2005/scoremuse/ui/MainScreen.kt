@@ -553,7 +553,10 @@ fun MainScreen() {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.9f))
+                                    .background(
+                                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
+                                        shape = RoundedCornerShape(12.dp)
+                                    )
                                     .padding(horizontal = 12.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
@@ -923,7 +926,10 @@ fun MainScreen() {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.9f))
+                                        .background(
+                                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
+                                            shape = RoundedCornerShape(12.dp)
+                                        )
                                         .padding(horizontal = 12.dp, vertical = 6.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.SpaceBetween
