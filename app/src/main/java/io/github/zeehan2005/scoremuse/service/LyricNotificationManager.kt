@@ -34,6 +34,13 @@ private data class ChipChar(
     val sourceOffset: Int,
 )
 
+/** 标识当前歌词行，换行后重新从行首开始标记 */
+private data class LyricChipLineKey(
+    val text: String,
+    val startTime: Long,
+    val endTime: Long,
+)
+
 /**
  * 歌词通知管理器
  *
@@ -63,6 +70,9 @@ open class LyricNotificationManager(private val context: Context) {
     private var isNotificationActive: Boolean? = null
     /** 用户划掉实时通知后不再自动重建，直到播放结束或通知开关关闭 */
     private var dismissed = false
+    /** 已显示过的歌词行与区间，用于从剩余未标记部分继续切下一段 */
+    private var chipLineKey: LyricChipLineKey? = null
+    private var chipShownRange: IntRange? = null
 
     @RequiresPermission(Manifest.permission.POST_NOTIFICATIONS)
     open fun showOrUpdate(
@@ -75,6 +85,9 @@ open class LyricNotificationManager(private val context: Context) {
 
         // 实时更新被用户划掉后不要重复发布
         if (dismissed && ongoing && liveUpdate != null) return
+
+        // 切回普通样式时清除切段标记，下次开启实时更新从行首重新开始
+        if (liveUpdate == null) resetChipState()
 
         // 创建通知渠道（Android 8.0+）
         createChannelIfNeeded()
@@ -162,60 +175,81 @@ open class LyricNotificationManager(private val context: Context) {
     }
 
     /**
-     * 按播放进度从当前歌词行切出状态栏 chip 文本。
+     * 按播放进度依次切出状态栏 chip 文本。
      *
-     * 歌词行按每段最多 14 列（7 个中文字）切成若干段，相邻段重叠；
-     * 最后一段贴住行尾，保证每段尽量为 7 个中文字。只随播放进度整段切换，避免逐字滚动。
-     * 有逐字时间时按当前字定位所在段；否则把行时长按显示列平分。
+     * 已显示过的区间会被标记；播放位置仍在标记区间内时保持文本不变，
+     * 进入未标记部分后从标记区间之后取最多 14 列。若到行尾仍不足 14 列，
+     * 则向已标记部分倒推补足，保证行尾字符不会被漏掉。
      */
     private fun buildStatusChipText(
         currentLine: LyricLine?,
         info: LyricLiveUpdateInfo,
     ): String? {
-        val line = currentLine ?: return null
+        val line = currentLine ?: run {
+            resetChipState()
+            return null
+        }
         // 保留原始空格：首尾空格也占列，且必须与逐字时间的偏移保持一致
         val text = line.text
-        if (text.isBlank()) return null
+        if (text.isBlank()) {
+            resetChipState()
+            return null
+        }
 
         val chars = buildChipChars(text)
-        if (chars.isEmpty()) return null
+        if (chars.isEmpty()) {
+            resetChipState()
+            return null
+        }
 
         val totalColumns = chars.sumOf { it.width }
-        if (totalColumns <= STATUS_CHIP_COLUMNS) return text
+        if (totalColumns <= STATUS_CHIP_COLUMNS) {
+            chipLineKey = LyricChipLineKey(text, line.startTime, line.endTime)
+            chipShownRange = chars.indices.first..chars.lastIndex
+            return text
+        }
 
-        val segments = buildChipSegments(chars)
-        if (segments.size <= 1) return text
+        val key = LyricChipLineKey(text, line.startTime, line.endTime)
+        if (chipLineKey != key) {
+            chipLineKey = key
+            chipShownRange = null
+        }
 
         val currentIndex = findChipCurrentIndex(line, info, chars, totalColumns)
-        val segment = segments.firstOrNull { currentIndex in it } ?: segments.last()
-        return chars.subList(segment.first, segment.last + 1)
-            .joinToString("") { it.text }
-            .takeIf { it.isNotEmpty() }
-    }
-
-    /** 按每段最多 14 列切段；段间重叠，最后一段贴住行尾，保证每段不超过 7 个中文字 */
-    private fun buildChipSegments(chars: List<ChipChar>): List<IntRange> {
-        val totalColumns = chars.sumOf { it.width }
-        if (totalColumns <= STATUS_CHIP_COLUMNS) return listOf(chars.indices.first..chars.lastIndex)
-
-        val segmentCount = (totalColumns + STATUS_CHIP_COLUMNS - 1) / STATUS_CHIP_COLUMNS
-        if (segmentCount <= 1) return listOf(chars.indices.first..chars.lastIndex)
-
-        val lastStartIndex = findLastChipStartIndex(chars)
-        val lastStartColumn = totalColumns - STATUS_CHIP_COLUMNS
-        return (0 until segmentCount).map { index ->
-            val targetColumn = (index.toFloat() * lastStartColumn / (segmentCount - 1)).toInt()
-            val startIndex = findChipIndexAtColumn(chars, targetColumn)
-                .coerceAtMost(lastStartIndex)
-            val endIndex = findChipEndIndex(chars, startIndex)
-            startIndex..endIndex
+        val currentShown = chipShownRange
+        var shown: IntRange
+        if (currentShown == null || currentIndex < currentShown.first) {
+            // 首次显示或向后拖动时，从行首重新开始标记
+            shown = buildNextChipRange(chars, 0)
+        } else if (currentIndex > currentShown.last) {
+            // 播放位置越过已标记区间，从未标记部分继续切下一段
+            shown = currentShown
+            while (currentIndex > shown.last) {
+                val nextStart = shown.last + 1
+                if (nextStart >= chars.size) break
+                shown = buildNextChipRange(chars, nextStart)
+            }
+        } else {
+            shown = currentShown
         }
+        chipShownRange = shown
+        return renderChipRange(chars, shown)
     }
 
-    /** 找到目标列所在的字符，不把宽字符切成两半 */
-    private fun findChipIndexAtColumn(chars: List<ChipChar>, targetColumn: Int): Int {
-        return chars.indexOfFirst { targetColumn < it.startColumn + it.width }
-            .takeIf { it >= 0 } ?: chars.lastIndex
+    /** 从 startIndex 起取最多 14 列；到行尾仍不足时向已标记部分倒推补足 */
+    private fun buildNextChipRange(chars: List<ChipChar>, startIndex: Int): IntRange {
+        val endIndex = findChipEndIndex(chars, startIndex)
+        var start = startIndex
+        var usedColumns = (startIndex..endIndex).sumOf { chars[it].width }
+        if (endIndex == chars.lastIndex && usedColumns < STATUS_CHIP_COLUMNS) {
+            while (start > 0) {
+                val previous = chars[start - 1]
+                if (usedColumns + previous.width > STATUS_CHIP_COLUMNS) break
+                usedColumns += previous.width
+                start--
+            }
+        }
+        return start..endIndex
     }
 
     /** 从起始字符起，找到不超过 14 列的最远结束字符 */
@@ -229,14 +263,14 @@ open class LyricNotificationManager(private val context: Context) {
         return chars.lastIndex
     }
 
-    /** 从行尾倒推，找到最后一段可以起始的最早字符 */
-    private fun findLastChipStartIndex(chars: List<ChipChar>): Int {
-        var usedColumns = 0
-        for (index in chars.indices.reversed()) {
-            usedColumns += chars[index].width
-            if (usedColumns > STATUS_CHIP_COLUMNS) return index + 1
-        }
-        return 0
+    private fun renderChipRange(chars: List<ChipChar>, range: IntRange): String? =
+        chars.subList(range.first, range.last + 1)
+            .joinToString("") { it.text }
+            .takeIf { it.isNotEmpty() }
+
+    private fun resetChipState() {
+        chipLineKey = null
+        chipShownRange = null
     }
 
     /** 按 Unicode code point 拆分歌词，并记录每个字符占用的显示列数 */
@@ -263,7 +297,7 @@ open class LyricNotificationManager(private val context: Context) {
         return result
     }
 
-    /** 中文、全角、韩文和 emoji 按 2 列计算，组合字符不占列 */
+    /** 中文、全角、韩文和 emoji 按 2 列计算；空格始终算 1 列；组合字符不占列 */
     private fun chipCharWidth(codePoint: Int): Int {
         if (Character.getType(codePoint) in setOf(
                 Character.NON_SPACING_MARK.toInt(),
@@ -272,6 +306,9 @@ open class LyricNotificationManager(private val context: Context) {
             )
         ) {
             return 0
+        }
+        if (Character.isSpaceChar(codePoint) || Character.isWhitespace(codePoint)) {
+            return 1
         }
         return when {
             codePoint in 0x1100..0x115F -> 2
@@ -374,6 +411,9 @@ open class LyricNotificationManager(private val context: Context) {
     }
 
     private fun cancelInternal() {
+        // 切段标记不再对应任何可见通知，立即清除
+        resetChipState()
+
         // 如果通知已经不处于激活状态，则跳过取消操作，避免频繁调用 cancel() 触发频率限制
         // 如果状态为 null (未知)，则执行一次取消以确保安全
         if (isNotificationActive == false) return
